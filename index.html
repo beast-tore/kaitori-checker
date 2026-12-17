@@ -15,8 +15,27 @@ th,td{border-bottom:1px solid #e3e3e3;padding:8px 6px;text-align:left;vertical-a
 th{background:#1f3864;color:#fff}
 a.go{display:inline-block;padding:6px 12px;background:#e8eefb;border-radius:6px;color:#1f3864;font-weight:bold;text-decoration:none;white-space:nowrap}
 .sub{font-size:12px;color:#666}
+#box{background:#fff;border:1px solid #dde3ee;border-radius:10px;padding:12px;margin-bottom:16px}
+#box h2{font-size:16px;margin:0 0 4px}
+.tabs{display:flex;gap:6px;margin:10px 0 0}
+.tabs button{margin:0;width:auto;flex:1;font-size:14px;padding:8px 4px;background:#e8eefb;color:#1f3864}
+.tabs button.on{background:#1f3864;color:#fff}
+#box table{margin-top:0;font-size:13px}
+#box .scroll{max-height:380px;overflow-y:auto;margin-top:8px;border:1px solid #e3e3e3;border-radius:6px}
+#box .scroll th{position:sticky;top:0}
+#box td,#box th{padding:7px 5px}
+#box td.num,#box th.num{text-align:right;white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover{background:#f3f6fc}
+tr.det td{background:#f7f9fd;font-size:12px}
+.shopp{display:inline-block;margin:2px 8px 2px 0;white-space:nowrap}
+.shopp b{color:#1f3864}
+.up{color:#c0392b}.down{color:#1f6fb2}
+.moves{font-size:12px;margin:8px 0 0;padding-left:18px}
+a.mini{display:inline-block;margin-top:6px;padding:4px 10px;background:#e8eefb;border-radius:6px;color:#1f3864;font-weight:bold;text-decoration:none;font-size:12px}
 </style></head><body>
 <h1>買取チェッカー</h1>
+<div id="box"><h2>よく出る BOX の最新価格</h2><div class="sub" id="boxtime">読み込み中…</div><div id="boxbody"></div></div>
 <div class="note">JANコードか商品名を入れると、買取店14店の検索ページを開けます。価格は各店のページでその場で確認してください。条件は変わることがあるので、申込前に各店の公式LINE・Xで確認してください。<br>※入力した商品名・JANコードは、運営の参考データとして記録されます（お名前などの個人情報は記録しません）。</div>
 <label>JANコード</label><input id="jan" inputmode="numeric" placeholder="例：4521329462448">
 <div class="hint">13桁の数字。分からなければ空でOK</div>
@@ -43,6 +62,7 @@ var SHOPS=[
  ["買取博士（X）","x:hakase_kaitori",null,"Xで最新の投稿を見る","元払いのみ"]
 ];
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var NOLOG=false;
 document.getElementById("go").onclick=function(){
  var jan=document.getElementById("jan").value.replace(/\D/g,"");
  var name=document.getElementById("name").value.trim();
@@ -57,6 +77,43 @@ document.getElementById("go").onclick=function(){
  });
  h+="</table><p class='sub'>Xの店はXへのログインが必要です。一番上が最新の投稿です。</p>";
  document.getElementById("out").innerHTML=h;
+ if(NOLOG){NOLOG=false;return;}
  try{fetch(LOG_URL,{method:"POST",mode:"no-cors",credentials:"omit",headers:{"Content-Type":"text/plain"},body:JSON.stringify({jan:jan,name:name})});}catch(e){}
 };
+
+// よく出る BOX の最新価格（1日3回自動更新された表を読む）
+var BOX=null, BOXTAB="ポケカ";
+function yen(v){return v==null?"—":"¥"+Number(v).toLocaleString("ja-JP");}
+function drawBox(){
+ var d=BOX, h="";
+ if(!d||!d.items||!d.items.length){document.getElementById("boxtime").textContent="価格表を準備中です";return;}
+ var hh=String(d.updated||"").slice(11,13);
+ document.getElementById("boxtime").textContent=(d.updated||"").slice(5,10).replace("-","/")+" "+(hh?Number(hh)+"時":"")+"時点の価格（自動で読める5店の中の最高値。タップで各店の価格）";
+ if(d.moves&&d.moves.length){
+  h+="<div class='sub' style='margin-top:8px;font-weight:bold'>本日の動き（前日比）</div><ul class='moves'>";
+  d.moves.forEach(function(m){var c=m.diff>0?"up":"down",s=(m.diff>0?"+":"")+Number(m.diff).toLocaleString("ja-JP");
+   h+="<li>"+esc(m.name)+"："+(m.kind==="best"?"最高値":esc(m.shop))+" "+yen(m.from)+"→"+yen(m.to)+" <span class='"+c+"'>("+s+")</span></li>";});
+  h+="</ul>";
+ }
+ var cats=["ポケカ","ワンピース","よく検索"];
+ h+="<div class='tabs'>";
+ cats.forEach(function(c){h+="<button type='button' data-c='"+c+"' class='"+(c===BOXTAB?"on":"")+"'>"+c+"</button>";});
+ h+="</div><div class='scroll'><table><tr><th>BOX</th><th class='num'>最高値</th><th>店</th></tr>";
+ var n=0;
+ d.items.forEach(function(it,i){
+  if(it.cat!==BOXTAB)return; n++;
+  h+="<tr class='row' data-i='"+i+"'><td>"+esc(it.name)+"</td><td class='num'><b>"+yen(it.best)+"</b></td><td class='sub'>"+esc((it.bestShops||[]).join("・"))+"</td></tr>";
+  h+="<tr class='det' id='det"+i+"' style='display:none'><td colspan='3'>";
+  (d.shops||[]).forEach(function(s){h+="<span class='shopp'>"+esc(s)+" <b>"+yen(it.prices[s])+"</b></span>";});
+  h+="<br><a class='mini' href='#' data-x='"+i+"'>14店の検索ページを開く（森森・買取商店・Xの店はこちら）</a></td></tr>";
+ });
+ if(!n)h+="<tr><td colspan='3' class='sub'>まだありません</td></tr>";
+ h+="</table></div><p class='sub'>価格は各店の公開ページを自動で読んだもので、ずれることがあります。売る前に必ず各店のページで確認してください。</p>";
+ var body=document.getElementById("boxbody"); body.innerHTML=h;
+ [].forEach.call(body.querySelectorAll(".tabs button"),function(b){b.onclick=function(){BOXTAB=b.getAttribute("data-c");drawBox();};});
+ [].forEach.call(body.querySelectorAll("tr.row"),function(r){r.onclick=function(){var t=document.getElementById("det"+r.getAttribute("data-i"));t.style.display=t.style.display==="none"?"":"none";};});
+ [].forEach.call(body.querySelectorAll("a.mini"),function(a){a.onclick=function(ev){ev.preventDefault();var it=d.items[Number(a.getAttribute("data-x"))];
+  document.getElementById("jan").value=it.jan||"";document.getElementById("name").value=it.name.replace(/\s*DX$/,"");NOLOG=true;document.getElementById("go").click();document.getElementById("out").scrollIntoView({behavior:"smooth"});};});
+}
+fetch(LOG_URL+"?mode=prices",{credentials:"omit"}).then(function(r){return r.json();}).then(function(d){BOX=d;drawBox();}).catch(function(){document.getElementById("boxtime").textContent="価格表を読み込めませんでした";});
 </script></body></html>
