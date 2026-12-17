@@ -15,6 +15,7 @@ th,td{border-bottom:1px solid #e3e3e3;padding:8px 6px;text-align:left;vertical-a
 th{background:#1f3864;color:#fff}
 a.go{display:inline-block;padding:6px 12px;background:#e8eefb;border-radius:6px;color:#1f3864;font-weight:bold;text-decoration:none;white-space:nowrap}
 .sub{font-size:12px;color:#666}
+td.num,th.num{text-align:right;white-space:nowrap}
 #box{background:#fff;border:1px solid #dde3ee;border-radius:10px;padding:12px;margin-bottom:16px}
 #box h2{font-size:16px;margin:0 0 4px}
 .tabs{display:flex;gap:6px;margin:10px 0 0}
@@ -63,20 +64,33 @@ var SHOPS=[
 ];
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var NOLOG=false;
+function AUTO_KEY(shop){var k=["ホムラ","ルデヤ","一丁目","北斎","シンソク"];for(var i=0;i<k.length;i++){if(shop.indexOf(k[i])>=0)return k[i];}return "";}
+var LOOKUP_SEQ=0;
+function lookup(jan,name){
+ var seq=++LOOKUP_SEQ;
+ fetch(LOG_URL+"?mode=lookup&jan="+encodeURIComponent(jan)+"&name="+encodeURIComponent(name),{credentials:"omit"}).then(function(r){return r.json();}).then(function(d){
+  if(seq!==LOOKUP_SEQ)return;
+  var p=(d&&d.prices)||{};
+  SHOPS.forEach(function(s,i){var k=AUTO_KEY(s[0]);if(!k)return;var el=document.getElementById("lp"+i);if(!el)return;
+   var v=p[k];el.innerHTML=v?"<b>¥"+Number(v.price).toLocaleString("ja-JP")+"</b><div class='sub' style='max-width:140px;white-space:normal;text-align:right'>"+esc(v.name)+"</div>":"<span class='sub'>見つからず</span>";});
+ }).catch(function(){SHOPS.forEach(function(s,i){if(AUTO_KEY(s[0])){var el=document.getElementById("lp"+i);if(el)el.innerHTML="<span class='sub'>読込失敗</span>";}});});
+}
 document.getElementById("go").onclick=function(){
  var jan=document.getElementById("jan").value.replace(/\D/g,"");
  var name=document.getElementById("name").value.trim();
  if(!jan&&!name){alert("JANコードか商品名を入れてください");return;}
  var nameQ=name||jan, janQ=jan||name, jan4=jan?jan.slice(-4):name;
- var h="<table><tr><th>お店</th><th></th><th>着払い</th></tr>";
- SHOPS.forEach(function(s){
+ var h="<table><tr><th>お店</th><th class='num'>買取価格</th><th></th><th>着払い</th></tr>";
+ SHOPS.forEach(function(s,i){
   var url;
   if(s[1].indexOf("x:")===0){url="https://x.com/search?q="+encodeURIComponent("from:"+s[1].slice(2)+" "+nameQ)+"&f=live";}
   else if(s[1]==="name"){url=s[2](nameQ);} else if(s[1]==="jan"){url=s[2](janQ);} else if(s[1]==="jan4"){url=s[2](jan4);} else {url=s[2]();}
-  h+="<tr><td>"+esc(s[0])+"<div class='sub'>"+esc(s[3])+"</div></td><td><a class='go' target='_blank' rel='noopener' href='"+esc(url)+"'>開く</a></td><td class='sub'>"+esc(s[4])+"</td></tr>";
+  var auto=AUTO_KEY(s[0]);
+  h+="<tr><td>"+esc(s[0])+"<div class='sub'>"+esc(s[3])+"</div></td><td class='num' id='lp"+i+"'>"+(auto?"<span class='sub'>確認中…</span>":"<span class='sub'>開いて確認</span>")+"</td><td><a class='go' target='_blank' rel='noopener' href='"+esc(url)+"'>開く</a></td><td class='sub'>"+esc(s[4])+"</td></tr>";
  });
- h+="</table><p class='sub'>Xの店はXへのログインが必要です。一番上が最新の投稿です。</p>";
+ h+="</table><p class='sub' id='lpnote'>買取価格は自動で読める店（ホムラ・ルデヤ・一丁目・北斎・シンソク）だけ表示します。売る前は必ず「開く」で各店のページを確認してください。Xの店はXへのログインが必要です。一番上が最新の投稿です。</p>";
  document.getElementById("out").innerHTML=h;
+ lookup(jan,name);
  if(NOLOG){NOLOG=false;return;}
  try{fetch(LOG_URL,{method:"POST",mode:"no-cors",credentials:"omit",headers:{"Content-Type":"text/plain"},body:JSON.stringify({jan:jan,name:name})});}catch(e){}
 };
