@@ -42,7 +42,7 @@ a.mini{display:inline-block;margin-top:6px;padding:4px 10px;background:#e8eefb;b
 <div class="hint">Xの店は短い名前で探すので「ハドウシーカー」のように短く</div>
 <button id="go">調べる</button>
 <div id="out"></div>
-<div id="box" style="margin-top:20px"><h2>よく出る BOX の最新価格</h2><div class="sub" id="boxtime">読み込み中…</div><div id="boxbody"></div></div>
+<div id="box" style="margin-top:20px"><h2>よく出る商品の最新価格</h2><div class="sub" id="boxtime">読み込み中…</div><div id="boxbody"></div></div>
 <script>
 var LOG_URL="https://script.google.com/macros/s/AKfycbx4kskesMydoyEUossAs-ZGGMMjEcoEt-hCNoQjP3ELZbDSUF4jp3xhWHYoGiT6Lz7zug/exec";
 var SHOPS=[
@@ -98,7 +98,7 @@ function drawBox(){
  var cats=["ポケカ","ワンピース","よく検索"];
  h+="<div class='tabs'>";
  cats.forEach(function(c){h+="<button type='button' data-c='"+c+"' class='"+(c===BOXTAB?"on":"")+"'>"+c+"</button>";});
- h+="</div><div class='scroll'><table><tr><th>BOX</th><th class='num'>最高値</th><th>店</th></tr>";
+ h+="</div><div class='scroll'><table><tr><th>商品</th><th class='num'>最高値</th><th>店</th></tr>";
  var n=0;
  d.items.forEach(function(it,i){
   if(it.cat!==BOXTAB)return; n++;
