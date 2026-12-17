@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>買取チェッカー</title>
+<style>
+body{font-family:sans-serif;max-width:640px;margin:0 auto;padding:16px;color:#222;background:#f7f8fa}
+h1{font-size:20px;margin:4px 0 12px}
+.note{font-size:12px;color:#555;background:#fff8d6;border:1px solid #eadb8a;border-radius:8px;padding:8px 10px;margin-bottom:12px}
+label{display:block;font-weight:bold;margin:10px 0 4px}
+input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #bbb;border-radius:8px}
+.hint{font-size:12px;color:#666;margin-top:3px}
+button{margin-top:14px;width:100%;font-size:17px;padding:12px;border:0;border-radius:8px;background:#1f3864;color:#fff;font-weight:bold}
+table{width:100%;border-collapse:collapse;margin-top:16px;background:#fff;font-size:14px}
+th,td{border-bottom:1px solid #e3e3e3;padding:8px 6px;text-align:left;vertical-align:top}
+th{background:#1f3864;color:#fff}
+a.go{display:inline-block;padding:6px 12px;background:#e8eefb;border-radius:6px;color:#1f3864;font-weight:bold;text-decoration:none;white-space:nowrap}
+.sub{font-size:12px;color:#666}
+</style></head><body>
+<h1>買取チェッカー</h1>
+<div class="note">JANコードか商品名を入れると、買取店14店の検索ページを開けます。価格は各店のページでその場で確認してください。条件は変わることがあるので、申込前に各店の公式LINE・Xで確認してください。<br>※入力した商品名・JANコードは、運営の参考データとして記録されます（お名前などの個人情報は記録しません）。</div>
+<label>JANコード</label><input id="jan" inputmode="numeric" placeholder="例：4521329462448">
+<div class="hint">13桁の数字。分からなければ空でOK</div>
+<label>商品名（短く）</label><input id="name" placeholder="例：ハドウシーカー">
+<div class="hint">Xの店は短い名前で探すので「ハドウシーカー」のように短く</div>
+<button id="go">調べる</button>
+<div id="out"></div>
+<script>
+var LOG_URL="https://script.google.com/macros/s/AKfycbx4kskesMydoyEUossAs-ZGGMMjEcoEt-hCNoQjP3ELZbDSUF4jp3xhWHYoGiT6Lz7zug/exec";
+var SHOPS=[
+ ["買取ホムラ","name",function(q){return "https://kaitori-homura.com/products?keyword="+encodeURIComponent(q)},"検索済みのページが開く","5BOX以上かつトレカ5万円以上で送料無料"],
+ ["森森買取","name",function(q){return "https://www.morimori-kaitori.jp/search?sk="+encodeURIComponent(q)},"検索済みのページが開く","ポケカのみ3万円以上で着払い可"],
+ ["買取商店","jan",function(q){return "https://www.kaitorishouten-co.jp/products/list?name="+encodeURIComponent(q)},"検索済みのページが開く","5点以上かつ10万円以上で着払い可"],
+ ["買取ルデヤ","jan4",function(q){return "https://kaitori-rudeya.com/search/index/"+encodeURIComponent(q)+"/-/-/-"},"検索済みのページが開く","元払いのみ"],
+ ["買取北斎","none",function(){return "https://kaitori-hokusai.com/"},"価格表から商品名を探す","元払いのみ"],
+ ["買取一丁目","none",function(){return "https://www.1-chome.com/index"},"検索欄にJANを入れる","元払い"],
+ ["シンソク","none",function(){return "https://shinsoku-tcg.com/yuso-kaitori"},"価格一覧から商品名を探す","10万円以上でヤマト着払い可"],
+ ["買取BASE（X）","x:KaitoriBase3",null,"Xで最新の投稿を見る","6BOX以上で着払い可"],
+ ["買取ソムリエ（X）","x:somurie_kaitori",null,"Xで最新の投稿を見る","元払いのみ"],
+ ["買取スクエア（X）","x:KaitoriSquare",null,"Xで最新の投稿を見る","10BOX以上で着払い可"],
+ ["買取ラントゥ（X）","x:Runto666",null,"Xで最新の投稿を見る","元払いのみ"],
+ ["買取ひよこ（X）","x:yuizokaitori",null,"Xで最新の投稿を見る","元払いのみ"],
+ ["買取コレクト（X）","x:collect_tendo",null,"Xで最新の投稿を見る","20BOX以上で着払い可"],
+ ["買取博士（X）","x:hakase_kaitori",null,"Xで最新の投稿を見る","元払いのみ"]
+];
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+document.getElementById("go").onclick=function(){
+ var jan=document.getElementById("jan").value.replace(/\D/g,"");
+ var name=document.getElementById("name").value.trim();
+ if(!jan&&!name){alert("JANコードか商品名を入れてください");return;}
+ var nameQ=name||jan, janQ=jan||name, jan4=jan?jan.slice(-4):name;
+ var h="<table><tr><th>お店</th><th></th><th>着払い</th></tr>";
+ SHOPS.forEach(function(s){
+  var url;
+  if(s[1].indexOf("x:")===0){url="https://x.com/search?q="+encodeURIComponent("from:"+s[1].slice(2)+" "+nameQ)+"&f=live";}
+  else if(s[1]==="name"){url=s[2](nameQ);} else if(s[1]==="jan"){url=s[2](janQ);} else if(s[1]==="jan4"){url=s[2](jan4);} else {url=s[2]();}
+  h+="<tr><td>"+esc(s[0])+"<div class='sub'>"+esc(s[3])+"</div></td><td><a class='go' target='_blank' rel='noopener' href='"+esc(url)+"'>開く</a></td><td class='sub'>"+esc(s[4])+"</td></tr>";
+ });
+ h+="</table><p class='sub'>Xの店はXへのログインが必要です。一番上が最新の投稿です。</p>";
+ document.getElementById("out").innerHTML=h;
+ try{fetch(LOG_URL,{method:"POST",mode:"no-cors",credentials:"omit",headers:{"Content-Type":"text/plain"},body:JSON.stringify({jan:jan,name:name})});}catch(e){}
+};
+</script></body></html>
